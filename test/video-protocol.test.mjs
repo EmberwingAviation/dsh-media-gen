@@ -100,6 +100,18 @@ test('task ids are nonempty strings, trimmed and fallback when id is blank', () 
   for (const id of ['', '  ', 12, '..', '.', {}]) assert.equal(parseVideoResponse(base, { id }).taskId, undefined);
   assert.equal(parseVideoResponse({ ...base, protocol: 'dashscope' }, { output: { task_status: 'UNKNOWN' } }).status, 'unknown');
 });
+test('Grok Imagine create/poll payloads map request_id, done and nested video.url', () => {
+  const created = parseVideoResponse(base, { request_id: '3526af23-fc1f-95be-acb5-c735205338de' });
+  assert.equal(created.taskId, '3526af23-fc1f-95be-acb5-c735205338de');
+  const pending = parseVideoResponse(base, { status: 'pending', progress: 56 });
+  assert.equal(pending.status, 'queued');
+  assert.equal(pending.progress, 56);
+  const done = parseVideoResponse(base, { status: 'done', progress: 100, video: { url: 'https://vidgen.x.ai/clip.mp4', duration: 6 } });
+  assert.equal(done.status, 'completed');
+  assert.equal(done.url, 'https://vidgen.x.ai/clip.mp4');
+  assert.equal(compile({ ...base, parameters: { duration: 6, aspectRatio: '16:9' } }, input).body.size, '1280x720');
+  assert.throws(() => compile({ ...base, parameters: { aspectRatio: '9:16' } }, input), /pixel dimensions/);
+});
 test('image data support is protocol scoped and strictly typed', () => {
   const sourceUrl = 'data:image/png;base64,YQ==';
   for (const protocol of ['openai-compatible', 'dashscope', 'volcengine']) assert.doesNotThrow(() => compile({ ...base, protocol }, { ...input, operation: 'i2v', sourceUrl }));
