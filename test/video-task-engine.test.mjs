@@ -33,6 +33,22 @@ test('lost creation response stays unknown and duplicate request never resubmits
   const b=await engine.generate(active,{prompt:'sea'})
   assert.equal(a.status,'submission_unknown');assert.equal(a.operationId,b.operationId);assert.equal(posts,1)
 })
+test('Grok create returns request_id and downloads nested video.url when /content is missing',async t=>{
+  const grok={id:'easycpa',model:'grok-imagine-video',baseUrl:'https://example.test/v1',apiKeyEnv:'TEST_REF',protocol:'openai-compatible',parameterFormat:'standard',parameters:{duration:6,size:'1280x720'},capabilities:{t2v:true}}
+  let posts=0,contents=0,direct=0
+  const {engine}=await setup(t,async(url,init)=>{
+    if(init.method==='POST'){posts++;return Response.json({request_id:'3526af23-fc1f-95be-acb5-c735205338de'})}
+    if(url.endsWith('/content')){contents++;return new Response('missing',{status:404})}
+    if(url.startsWith('https://vidgen.x.ai/')){direct++;return new Response('video',{headers:{'content-type':'video/mp4'}})}
+    return Response.json({status:'done',progress:100,video:{url:'https://vidgen.x.ai/clip.mp4'}})
+  })
+  const created=await engine.generate(grok,{prompt:'sea'})
+  assert.equal(created.taskId,'3526af23-fc1f-95be-acb5-c735205338de')
+  assert.equal(created.status,'pending')
+  const finished=await engine.query(created.operationId)
+  assert.equal(finished.status,'completed')
+  assert.equal(posts,1);assert.equal(contents,1);assert.equal(direct,1)
+})
 test('download failure remains completed upstream and is recoverable without POST',async t=>{
   let posts=0,downloads=0
   const {engine}=await setup(t,async(url,init)=>{
