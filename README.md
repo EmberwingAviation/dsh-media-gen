@@ -87,6 +87,7 @@ dsh plugin --profile desktop add link:/path/to/dsh-media-gen
 |---|---|---|
 | `dashscope` | 阿里云通义万相 | ✅ 默认支持 |
 | `volcengine` | 火山引擎 Seedance | ✅ 默认支持 |
+| `deftrouter` | Deftrouter Seedance 2.0 / Fast / Mini / 2.5 | ✅ Local first frame |
 | `google` | Google Veo | ✅ 默认支持 |
 | `openai-compatible` | `/v1/videos`；参数格式可选 standard / wan / seedance | 按格式与模型配置验证，不能只勾选就开启上游能力 |
 | `custom-json` | 自定义异步 JSON 端点、字段及状态映射 | 需显式能力和 sourceUrl 映射；不支持 Base64 |
@@ -124,7 +125,7 @@ dsh plugin --profile desktop add link:/path/to/dsh-media-gen
 
 **模型独立配置与删除：** 展开模型卡片，可编辑 ID/名称、设为默认、删除模型，并为每个模型分别选择协议和参数格式。删除默认模型需要确认，随后改选剩余首个模型；删除最后一个模型后供应商保留，但不能生成。
 
-协议包括 OpenAI 兼容视频、DashScope 原生、火山 Ark 原生、Google 和自定义异步 JSON。兼容视频可选 standard / wan / seedance 参数格式，名称不绑定中转站。参数可继承供应商默认、单独覆盖或不发送；调用显式参数优先，但不能覆盖“不发送”的限制。
+协议包括 OpenAI 兼容视频、DashScope 原生、火山 Ark 原生、Deftrouter、Google 和自定义异步 JSON。兼容视频可选 standard / wan / seedance 参数格式，名称不绑定中转站。参数可继承供应商默认、单独覆盖或不发送；调用显式参数优先，但不能覆盖“不发送”的限制。
 
 **供应商高级设置**提供默认参数、能力和自定义 JSON 配置。自定义模式支持提交/查询/下载路径、Bearer/Header/Query 凭据引用、JSON 字段转换、返回字段和状态映射。不执行 JavaScript，不支持自定义 HMAC/OAuth、多步骤素材上传或 WebSocket。不要在固定请求头/请求体里放密钥。
 
@@ -208,6 +209,18 @@ agent in a **new session**:
 Five tools are exposed: `image_generate`, `generate_video`, `animate_image`, `query_video_task`, and `manage_video_models`. Async video submission returns an operation ID; query that operation to recover progress and results without creating another paid task. Per-model cards support deletion, protocol selection, inherited/overridden/omitted parameters and credential-free request previews. Generated files use `generate/image/` and `generate/video/`. Persistent task records contain credential references, never API key values.
 
 ---
+
+### Animate a local first frame with Seedance
+
+Choose **Deftrouter · Seedance** as the video provider type. Keep the default base URL
+`https://api.deftrouter.com/v1`, choose a dedicated credential (default reference
+`DEFTROUTER_API_KEY`) and add a model ID such as `seedance-2.0-fast`. Leave the model protocol
+inherited. The existing OpenAI-compatible `seedance` parameter format uses a different request.
+
+Preview a 7-second portrait shot with `resolution=720p`, `aspectRatio=9:16` and
+`generateAudio=false` on the model card. Preview is local. A real `animate_image` call is paid
+and sends the prompt and first frame in the same request. Save the operation ID and use
+`query_video_task` after an interruption. No separate image host is needed.
 
 ## Attribution & License
 

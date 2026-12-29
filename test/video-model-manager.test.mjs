@@ -131,3 +131,24 @@ test('invalid operations, missing models and unavailable/failing persistence nev
   const failed = fixture(undefined, { reject: true }); const before = copy(failed.config)
   await assert.rejects(failed.write({ action: 'remove', provider: 'relay', modelId: 'b' }), /disk write failed/); assert.deepEqual(failed.config, before)
 })
+
+test('Deftrouter Seedance preview uses its own endpoint and credentials without affecting other cards', async () => {
+  const model = 'seedance-2.0-fast'
+  const { manage, commits } = fixture()
+  const entry = {
+    id: 'clips', kind: 'deftrouter', model, models: [
+      { id: model, overrides: { generateAudio: { mode: 'override', value: false } } },
+      { id: 'seedance-2.0', overrides: { resolution: { mode: 'override', value: '1080p' } } },
+    ],
+    generationDefaults: { duration: 7, resolution: '480p', aspectRatio: '9:16' },
+  }
+  const first = await manage({ action: 'preview', provider: entry, model, prompt: 'Morning light' })
+  assert.equal(first.url, 'https://api.deftrouter.com/v1/videos')
+  assert.deepEqual(first.auth, { type: 'bearer', credentialRef: 'DEFTROUTER_API_KEY' })
+  assert.deepEqual(first.body, { model, prompt: 'Morning light', duration: 7, resolution: '480p', aspect_ratio: '9:16', generate_audio: false })
+  const next = await manage({ action: 'preview', provider: entry, model: 'seedance-2.0', parameters: { duration: 11 } })
+  assert.equal(next.body.resolution, '1080p')
+  assert.equal(next.body.duration, 11)
+  assert.equal('generate_audio' in next.body, false)
+  assert.equal(commits.length, 0)
+})

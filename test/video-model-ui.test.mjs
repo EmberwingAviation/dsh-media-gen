@@ -90,3 +90,18 @@ test('deleting nondefault needs no confirmation; deleting final model stays empt
   await ui.click('确定');await ui.submit()
   assert.deepEqual(savedProvider(ui,1).models,[]);assert.equal(savedProvider(ui,1).model,'')
 })
+
+test('selecting Deftrouter in settings changes the credential reference and enables first frames', async()=>{
+  const ui=harness()
+  await ui.click('编辑')
+  const kind=ui.nodes().find(n=>n.type==='select' && n.props.className==='dsh-vg-input')
+  assert.ok(kind.children.some(option=>option.props.value==='deftrouter'))
+  kind.props.onChange({target:{value:'deftrouter'}})
+  ui.render()
+  await ui.click('确定');await ui.submit()
+  const row=savedProvider(ui)
+  assert.equal(row.kind,'deftrouter')
+  assert.equal(row.protocolDefaults.protocol,'deftrouter')
+  assert.equal(row.apiKeyEnv,'DEFTROUTER_API_KEY')
+  assert.equal(row.i2v,true)
+})

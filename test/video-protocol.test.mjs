@@ -112,3 +112,29 @@ test('Wan supported dimensions are constrained and uppercase resolutions', () =>
   for (const size of ['4k', '100:3', '0:0']) assert.throws(() => compile({ ...base, parameterFormat: 'wan', parameters: { size } }, input));
   assert.equal(compile({ ...base, parameterFormat: 'wan', parameters: { resolution: '720p' } }, input).body.size, '720P');
 });
+
+test('Deftrouter sends a local image as the first frame, preserving the complete prompt', () => {
+  const active = { ...base, protocol: 'deftrouter', model: 'seedance-2.0-mini', parameters: { seed: 0, duration: 11, size: '1:1' } };
+  const sourceUrl = 'data:image/png;base64,YWJj';
+  const prompt = '  夜景 · lumière 🎥 '.repeat(350);
+  const shot = { prompt, operation: 'i2v', sourceUrl };
+  assert.deepEqual(compile(active, shot).body, {
+    model: active.model, prompt, seed: 0, duration: 11, aspect_ratio: '1:1', frame_images: [{ type: 'image_url', frame_type: 'first_frame', image_url: { url: sourceUrl } }],
+  });
+  assert.equal(JSON.stringify(previewVideoRequest(active, shot)).includes(sourceUrl), false);
+  assert.throws(() => compile(active, { ...shot, sourceUrl: 'http://example.test/frame.png' }), /HTTPS/);
+  assert.equal(compile({ ...base, parameterFormat: 'standard' }, shot).body.input_reference, sourceUrl);
+  assert.throws(() => compile({ ...base, parameterFormat: 'seedance' }, shot));
+});
+
+test('Deftrouter keeps duration, resolution and keyframe restrictions model specific', () => {
+  const active = { ...base, protocol: 'deftrouter', model: 'seedance-2.0-fast' };
+  for (const parameters of [{ duration: 3 }, { duration: 16 }, { resolution: '1080p' }, { size: '1280x720' }]) {
+    assert.throws(() => compile({ ...active, parameters }, input));
+  }
+  const extended = { ...active, model: 'seedance-2.5', parameters: { duration: 22, size: '4K' } };
+  const frame = { ...input, operation: 'i2v', sourceUrl: 'data:image/jpeg;base64,YWJj' };
+  assert.equal(compile(extended, frame).body.resolution, '4k');
+  assert.throws(() => compile({ ...extended, parameters: { aspectRatio: '9:16' } }, frame), /adaptive/);
+  assert.equal(compile({ ...extended, parameters: { aspectRatio: '9:16' } }, input).body.aspect_ratio, '9:16');
+});
