@@ -166,3 +166,18 @@ test('unwrapVolatile / readConfigField：盒子展开与回退', () => {
   assert.equal(readConfigField({ a: undefined }, 'a', 'd'), 'd')
   assert.equal(readConfigField(undefined, 'a', 'd'), 'd')
 })
+
+test('Deftrouter model overrides keep the provider host and credential paired', () => {
+  const provider = { id: 'media', kind: 'deftrouter', model: 'a', models: [{ id: 'a', protocol: 'openai-compatible' }] }
+  const snapshot = { videoConfigVersion: 2, videoProviders: [provider] }
+  const active = resolveVideoEntry(snapshot)
+  assert.equal(active.baseUrl, 'https://api.deftrouter.com/v1')
+  assert.equal(active.apiKeyEnv, 'DEFTROUTER_API_KEY')
+  provider.kind = 'openai-compatible'
+  provider.models[0].protocol = 'deftrouter'
+  assert.throws(() => resolveVideoEntry(snapshot), /base URL and credential/)
+  provider.baseUrl = 'https://example.test/v1'
+  provider.apiKeyEnv = 'CUSTOM_VIDEO_KEY'
+  assert.equal(resolveVideoEntry(snapshot).apiKeyEnv, 'CUSTOM_VIDEO_KEY')
+  assert.equal(videoEntrySupportsI2v(resolveVideoEntry(snapshot)), true)
+})

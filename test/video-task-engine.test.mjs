@@ -116,3 +116,27 @@ test('cross-workspace query does not download into caller workspace',async t=>{
   const result=await engine.query(a.operationId,{workspace:'C:/other'})
   assert.equal(result.nextAction,'query_from_original_workspace');assert.equal(saves,0)
 })
+
+test('Deftrouter first-frame operation survives restart and uses the original content endpoint', async t => {
+  const calls = []
+  const sourceUrl = 'data:image/png;base64,YWJj'
+  const provider = { ...active, id: 'clips', protocol: 'deftrouter', model: 'seedance-2.0-fast',
+    parameters: { duration: 7, resolution: '720p', aspectRatio: '9:16' }, capabilities: { i2v: true } }
+  const { engine, make, store } = await setup(t, async (url, init) => {
+    calls.push([init.method ?? 'GET', url])
+    if (init.method === 'POST') {
+      assert.equal(JSON.parse(init.body).frame_images[0].image_url.url, sourceUrl)
+      return Response.json({ id: 'task_1', status: 'queued' })
+    }
+    if (url.endsWith('/content')) return new Response('video', { headers: { 'content-type': 'video/mp4' } })
+    return Response.json({ status: 'completed', url: 'https://ignored.invalid/clip' })
+  })
+  const input = { prompt: 'Move slowly', operation: 'i2v', sourceUrl }
+  const initial = await engine.generate(provider, input, { workspace: 'C:/work' })
+  assert.equal(initial.status, 'pending')
+  assert.equal(JSON.stringify(await store.get(initial.operationId)).includes('YWJj'), false)
+  const result = await make().generate(provider, input, { workspace: 'C:/work' })
+  assert.equal(result.status, 'completed')
+  const root = provider.baseUrl + '/videos'
+  assert.deepEqual(calls, [['POST', root], ['GET', root + '/task_1'], ['GET', root + '/task_1/content']])
+})

@@ -52,9 +52,16 @@ CI 在 Node 22/24 上执行测试，并检查重新构建的客户端与提交�
 
 ## 请求协议与约束
 
-内置协议：`openai-compatible`、`dashscope`、`volcengine`、`google`、`custom-json`。
+内置协议：`openai-compatible`、`dashscope`、`volcengine`、`deftrouter`、`google`、`custom-json`。
 
 OpenAI 兼容参数格式：`standard`、`wan`、`seedance`。Wan 兼容使用字符串 `seconds`，Seedance 兼容使用数值 `duration` 和 `metadata.ratio/generate_audio`。原生 DashScope 使用 `input/parameters`；Wan3 首帧为 `input.media[].type=first_frame`，旧 Wan 使用 `input.img_url`，未适配字段明确拒绝。
+
+Deftrouter uses the existing `/videos` task lifecycle with a distinct JSON body.
+The [public video model catalog](https://api.deftrouter.com/v1/videos/models) lists
+`duration`, `resolution`, `aspect_ratio`, `generate_audio`, `seed` and typed `frame_images`.
+Seedance 2.0, Fast and Mini take 4–15 seconds. Fast and Mini support 480p and 720p.
+Seedance 2.5 supports up to 30 seconds and requires an omitted or adaptive aspect ratio
+with a first frame. Local fixtures cover compilation and recovery without paid generation.
 
 参考来源：
 
